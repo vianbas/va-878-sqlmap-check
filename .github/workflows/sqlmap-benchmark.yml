@@ -1,8 +1,8 @@
 name: sqlmap Benchmark
 
 on:
-  schedule:
-    - cron: '0 4 * * 1'
+  push:
+    branches: [master]
   workflow_dispatch:
   pull_request:
     paths:
@@ -11,7 +11,7 @@ on:
 
 # The results commit pushes with GH_TRAFFIC_TOKEN, so the job token only needs to read
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   report-tests:
@@ -46,7 +46,7 @@ jobs:
           test "$(cat "$log")" = 'dummy success'
 
   sqlmap-benchmark:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push'
     needs: report-tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -161,7 +161,7 @@ jobs:
       - name: Commit benchmark results
         if: github.ref == 'refs/heads/master'
         env:
-          TOKEN: ${{ secrets.GH_TRAFFIC_TOKEN }}
+          TOKEN: ${{ github.token }}
         run: |
           set -e
 
@@ -169,8 +169,8 @@ jobs:
           cp benchmarks/sqlmap/artifacts/sqlmap-findings.json benchmarks/sqlmap/findings/
           cp benchmarks/sqlmap/artifacts/sqlmap-results.json benchmarks/sqlmap/
 
-          git config user.name "preetkaran20"
-          git config user.email "preetkaran20@gmail.com"
+          git config user.name "check-run"
+          git config user.email "check-run@example.invalid"
           git add benchmarks/sqlmap/sqlmap-results.json benchmarks/sqlmap/findings/sqlmap-findings.json
 
           if git diff --cached --quiet; then
@@ -183,7 +183,7 @@ jobs:
 
           for i in {1..5}; do
             echo "Push attempt $i..."
-            if git pull --rebase origin master && git push "https://preetkaran20:${TOKEN}@github.com/SasanLabs/VulnerableApp.git" HEAD:master; then
+            if git pull --rebase origin master && git push "https://x-access-token:${TOKEN}@github.com/vianbas/va-878-sqlmap-check.git" HEAD:master; then
               success=true
               break
             fi
